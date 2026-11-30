@@ -394,6 +394,7 @@
         <!-- Miscellaneous Resources -->
 
         <automation:NarratorNotifier x:Name="NarratorNotifier" Announcement="{x:Bind ViewModel.Announcement, Mode=OneWay}"/>
+        <automation:NarratorNotifier x:Name="HistoryNarratorNotifier" Announcement="{x:Bind ViewModel.HistoryVM.HistoryAnnouncement, Mode=OneWay}"/>
 
         <!-- Used by hidden shortcut buttons -->
         <x:Int32 x:Key="Zero">0</x:Int32>
@@ -600,6 +601,11 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
+
+        <Button x:Name="ClearHistoryShortcut"
+                common:KeyboardShortcutManager.VirtualKeyControlShiftChord="{utils:ResourceVirtualKey Name=ClearHistory/[using:CalculatorApp.Common]KeyboardShortcutManager/VirtualKeyControlShiftChord}"
+                Command="{x:Bind ViewModel.HistoryVM.ClearCommand, Mode=OneWay}"
+                Visibility="Collapsed"/>
 
         <Grid>
             <Grid.RowDefinitions>

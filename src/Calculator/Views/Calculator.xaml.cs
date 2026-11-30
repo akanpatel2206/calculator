@@ -188,13 +188,10 @@ namespace CalculatorApp
         {
             if (m_historyList == null)
             {
-                historyVM.PropertyChanged += (s, e) => UpdateHistoryState();
                 m_historyList = new HistoryList
                 {
                     DataContext = historyVM
                 };
-                historyVM.HideHistoryClicked += OnHideHistoryClicked;
-                historyVM.HistoryItemClicked += OnHistoryItemClicked;
                 m_historyList.HistoryEmptied += OnHistoryEmptied;
             }
         }
@@ -250,25 +247,24 @@ namespace CalculatorApp
             ViewModel.PropertyChanged += OnCalcPropertyChanged;
             ViewModel.HideMemoryClicked += OnHideMemoryClicked;
 
-            InitializeHistoryView(ViewModel.HistoryVM);
+            if (!m_historyEventsRegistered)
+            {
+                ViewModel.HistoryVM.PropertyChanged += (s, args) => UpdateHistoryState();
+                ViewModel.HistoryVM.HideHistoryClicked += OnHideHistoryClicked;
+                ViewModel.HistoryVM.HistoryItemClicked += OnHistoryItemClicked;
+                m_historyEventsRegistered = true;
+            }
+
             string historyPaneName= AppResourceProvider.GetInstance().GetResourceString("HistoryPane");
             HistoryFlyout.FlyoutPresenterStyle.Setters.Add(new Setter(AutomationProperties.NameProperty, historyPaneName));
             string memoryPaneName = AppResourceProvider.GetInstance().GetResourceString("MemoryPane");
             MemoryFlyout.FlyoutPresenterStyle.Setters.Add(new Setter(AutomationProperties.NameProperty, memoryPaneName));
             OnIsInErrorPropertyChanged();
 
-            // Delay load things later when we get a chance.
-            WeakReference weakThis = new WeakReference(this);
-            _ = DispatcherQueue.TryEnqueue(() =>
-                {
-                    if (TraceLogger.GetInstance().IsWindowIdInLog(Utilities.GetWindowId()))
-                    {
-                        if (weakThis.Target is Calculator refThis)
-                        {
-                            refThis.GetMemory();
-                        }
-                    }
-                });
+            if (DockPanel.Visibility == Visibility.Visible)
+            {
+                UpdatePanelViewState();
+            }
         }
 
         private void LoadResourceStrings()
@@ -757,6 +753,7 @@ namespace CalculatorApp
             }
             else
             {
+                InitializeHistoryView(ViewModel.HistoryVM);
                 HistoryFlyout.Content = m_historyList;
                 m_historyList.RowHeight = new GridLength(NumpadPanel.ActualHeight);
                 FlyoutBase.ShowAttachedFlyout(HistoryButton);
@@ -783,6 +780,7 @@ namespace CalculatorApp
         }
 
         private CalculatorApp.HistoryList m_historyList;
+        private bool m_historyEventsRegistered;
         private bool m_fIsHistoryFlyoutOpen;
         private bool m_fIsMemoryFlyoutOpen;
         private bool m_focusMemoryPlusOnFlyoutClose;
@@ -849,6 +847,7 @@ namespace CalculatorApp
                 m_memory = new Memory();
                 m_memory.MemoryEmptied += OnMemoryEmptied;
                 VisualStateManager.GoToState(m_memory, GetCurrentLayoutState(), true);
+                m_memory.IsErrorVisualState = ViewModel.IsInError;
             }
 
             return m_memory;
